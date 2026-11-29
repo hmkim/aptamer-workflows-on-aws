@@ -99,6 +99,16 @@ HealthOmics는 패키징한 Nextflow 정의를 private workflow로 실행합니�
 
 RaptGen은 별도의 모델 학습 작업입니다. 자체 job definition(`raptgen/batch/jobs.yaml`)과 이미지를 쓰고, 같은 Batch 스택의 CPU 큐, GPU 큐, 또는 둘 다에서 실행됩니다. GPU compute environment는 ECS GPU 최적화 Amazon Linux 2023 이미지를 쓰고, CPU와 같은 private subnet과 security group을 씁니다. [Batch에서 RaptGen](raptgen/batch.ko.md)을 보세요.
 
+## 패턴 H: AWS HealthOmics에서 RaptGen, CPU 또는 GPU
+
+같은 RaptGen 이미지를 HealthOmics private workflow로 실행합니다(`raptgen/healthomics/`). HealthOmics가 입력 FASTQ를 가져오고, CPU 인스턴스나 Nextflow `accelerator` 지시어로 고른 GPU 인스턴스에서 학습과 encode를 실행한 뒤, 출력을 S3로 내보냅니다. 선택 사항인 첫 단계에서 D1 read를 trim하면 trim과 학습이 한 워크플로에서 이어집니다.
+
+```text
+S3 FASTQ -> [TRIM (선택)] -> TRAIN (real.py) -> ENCODE -> S3 출력 (모델, loss CSV, embedding CSV, run.json)
+```
+
+이미지는 HealthOmics 스택의 private ECR 저장소에 둡니다. 이 저장소는 이미 HealthOmics의 pull을 허용합니다. 실행은 `RESTRICTED` 네트워킹을 씁니다. [HealthOmics에서 RaptGen](raptgen/healthomics.ko.md)을 보세요.
+
 ## 신뢰 경계
 
 **신뢰 경계(trust boundary)**는 권한이 서로 다른 구성 요소 사이에서 데이터나 권한이 넘어가는 지점입니다.
@@ -116,6 +126,6 @@ RaptGen은 별도의 모델 학습 작업입니다. 자체 job definition(`raptg
 
 ## 패턴 고르기
 
-먼저 Bash로 정확성을 확인하세요. 이전이 간단해야 하면 Batch copy-in을 쓰세요. 단계별 통제가 필요하면 stage dependency를 쓰세요. 워크플로 이식성, 자동 그래프 관리, resume 동작이 head 프로세스를 둘 만한 가치가 있으면 Nextflow를 쓰세요. Mountpoint는 접근 패턴을 테스트한 뒤에만 쓰세요. 관리형 생물정보학 워크플로 런타임이 거버넌스와 운영 요구 사항에 맞으면 HealthOmics를 쓰세요.
+먼저 Bash로 정확성을 확인하세요. 이전이 간단해야 하면 Batch copy-in을 쓰세요. 단계별 통제가 필요하면 stage dependency를 쓰세요. 워크플로 이식성, 자동 그래프 관리, resume 동작이 head 프로세스를 둘 만한 가치가 있으면 Nextflow를 쓰세요. Mountpoint는 접근 패턴을 테스트한 뒤에만 쓰세요. 관리형 생물정보학 워크플로 런타임이 거버넌스와 운영 요구 사항에 맞으면 HealthOmics를 쓰세요. RaptGen은 Batch(패턴 G)와 HealthOmics(패턴 H)의 학습 속도가 거의 같고, 짧은 실행은 Batch가 더 빨리 시작합니다.
 
 컴퓨팅보다 스토리지 동작이 아키텍처를 먼저 결정하는 경우가 많습니다. [storage.ko.md](storage.ko.md)로 이어 간 다음, [validation.ko.md](validation.ko.md)로 합격 기준이 될 증거를 정하세요.

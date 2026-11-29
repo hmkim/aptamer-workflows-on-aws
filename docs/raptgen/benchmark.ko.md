@@ -56,6 +56,19 @@ GPU는 큰 계산을 한 번에 할 때 빠릅니다. 작은 호출을 하나씩
 
 그래서 이 저장소는 같은 RaptGen job을 CPU만, CPU와 GPU, GPU만으로 고를 수 있게 합니다.
 
+## AWS Batch와 AWS HealthOmics 비교
+
+같은 이미지와 같은 2 epoch 벤치마크를 2026-11-29(us-west-2)에 HealthOmics private workflow로도 실행했습니다. epoch 1회당 초이며, 작을수록 빠릅니다.
+
+| 장치, 고유 서열 수 | AWS Batch | AWS HealthOmics |
+|---|---|---|
+| A10G GPU, 3,043 | 17.34 | 17.94 |
+| A10G GPU, 38,513 | 144.4 | 149.6 |
+| CPU, 3,043 | 24.07 | 25.75 |
+| CPU, 38,513 | 216.3 | 178.5 |
+
+학습 속도는 두 서비스가 거의 같습니다. 실행마다 CPU 모델이 달라서 CPU 행은 같은 조건의 비교가 아닙니다. HealthOmics는 첫 task가 시작되기까지 약 3–6.5분, 마지막 task 뒤 출력 내보내기에 3–4분이 더 걸립니다. 그래서 짧은 실행은 Batch가 먼저 끝납니다. 자세한 내용: [HealthOmics에서 RaptGen](healthomics.ko.md#aws-batch와-비교).
+
 ## 이 측정의 한계
 
 - 5 epoch, 데이터 1개, **표의 칸마다 1회 실행**, 반복 없음. 통계적 벤치마크가 아닙니다.

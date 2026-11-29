@@ -31,7 +31,9 @@
 | Batch와 HealthOmics를 한 번에 | [한 번에 둘 다](docs/getting-started/40-both.ko.md#한-번에-둘-다) | `scripts/setup-all.sh` |
 | 하나는 지금, 다른 하나는 나중에 | [차례로 하나씩](docs/getting-started/40-both.ko.md#차례로-하나씩) | 두 스크립트, 같은 `--prefix` |
 | Batch에서 RaptGen 학습과 벤치마크 | [Batch에서 RaptGen](docs/raptgen/batch.ko.md) | `raptgen/batch/submit-train.sh` |
+| HealthOmics에서 RaptGen, CPU 또는 GPU | [HealthOmics에서 RaptGen](docs/raptgen/healthomics.ko.md) | `raptgen/healthomics/run.sh` |
 | private EC2 호스트의 RaptGen-UI | [RaptGen-UI](docs/raptgen/ui.ko.md) | `raptgen/ui/connect.sh` |
+| 로그인이 있는 RaptGen-UI 웹 접속 (선택) | [RaptGen-UI 웹 접속](docs/raptgen/ui-web.ko.md) | `npm run deploy` 후 `scripts/verify-gate.sh` |
 | 전부 삭제 | [정리](docs/getting-started/90-cleanup.ko.md) | `scripts/cleanup.sh` |
 
 [공유 네트워크 가이드](docs/getting-started/10-network.ko.md)는 Batch, RaptGen-UI 호스트, HealthOmics VPC 모드가 함께 쓰는 private VPC를 설명합니다. 필요하면 설치 스크립트가 자동으로 만듭니다.
@@ -93,10 +95,17 @@ RaptGen은 별도의 선택 모듈입니다. SELEX 데이터셋에 있는 서열
 │   ├── storage.md       S3, local storage, staging, Mountpoint, and per-run cleanup
 │   └── validation.md    Static, functional, and cross-run validation
 ├── ec2/                 Helper for a baseline run on an existing EC2 instance
-├── healthomics/         Private HealthOmics workflow packaging and infrastructure; vpc/ for VPC mode
+├── healthomics/         Private HealthOmics workflow packaging and infrastructure
+│   └── vpc/             VPC mode: run security group, configuration, interface endpoints, connectivity-test/
 ├── nextflow/            One DSL2 workflow with local, Batch, Mountpoint, and HealthOmics profiles
 ├── pipeline/            Bash and Python implementation of the scientific stages
-├── raptgen/             RaptGen images, Batch jobs, RaptGen-UI host, optional web access, results
+├── raptgen/             RaptGen module
+│   ├── containers/      CPU and GPU images, job wrapper, benchmark script
+│   ├── batch/           Batch job definitions and submit scripts
+│   ├── healthomics/     HealthOmics private workflow (train, encode, D1 trim to RaptGen)
+│   ├── ui/              RaptGen-UI host template, install, SSM port forward, patches
+│   ├── ui-web/          Optional CloudFront + Cognito sign-in in front of the UI
+│   └── results/         Benchmark and UI test results (no IDs)
 ├── scripts/             setup-network, setup-batch, setup-healthomics, setup-all, cleanup
 ├── tests/               Unit, contract, template, script, and documentation tests
 ├── Dockerfile           Pipeline container image with the tools pinned in environment.yml
