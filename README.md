@@ -10,7 +10,8 @@ This is an independent educational project. It is **not an official AWS sample o
 
 - **RaptGen and RaptGen-UI.** Container images, AWS Batch job definitions, a CPU vs GPU benchmark, and RaptGen-UI on a private EC2 host reached through AWS Systems Manager port forwarding. See [docs/raptgen](docs/raptgen/README.md).
 - **GPU is optional.** One Batch template gives CPU only, CPU + GPU, or GPU only.
-- **HealthOmics VPC mode, optional and not yet validated.** The default stays `RESTRICTED` networking.
+- **HealthOmics VPC mode, optional, validated 2026-11-29.** The default stays `RESTRICTED` networking.
+- **RaptGen on HealthOmics** (CPU and GPU), including D1 trim to RaptGen in one run.
 - **Setup scripts** in `scripts/` for each path, and a cleanup script.
 - **Korean guides.** Every document has a `.ko.md` twin.
 
@@ -26,11 +27,13 @@ Every path starts with [prerequisites](docs/getting-started/00-prerequisites.md)
 | AWS Batch, GPU only (RaptGen) | [Batch: GPU only](docs/getting-started/20-batch.md#gpu-only) | `scripts/setup-batch.sh --gpu` |
 | Nextflow on the Batch queue | [Nextflow on AWS Batch](docs/getting-started/25-nextflow.md) | `nextflow/run_batch.sh` |
 | AWS HealthOmics only (`RESTRICTED`) | [HealthOmics](docs/getting-started/30-healthomics.md) | `scripts/setup-healthomics.sh` |
-| HealthOmics VPC mode (not yet validated) | [HealthOmics: VPC mode](docs/getting-started/30-healthomics.md#optional-vpc-networking-mode-not-yet-validated) | `scripts/setup-healthomics.sh --vpc` |
+| HealthOmics VPC mode | [HealthOmics: VPC mode](docs/getting-started/30-healthomics.md#optional-vpc-networking-mode) | `scripts/setup-healthomics.sh --vpc` |
 | Batch and HealthOmics at once | [Both at once](docs/getting-started/40-both.md#both-at-once) | `scripts/setup-all.sh` |
 | One now, the other later | [One after another](docs/getting-started/40-both.md#one-after-another) | the two scripts, same `--prefix` |
 | RaptGen training and benchmark on Batch | [RaptGen on Batch](docs/raptgen/batch.md) | `raptgen/batch/submit-train.sh` |
+| RaptGen on HealthOmics, CPU or GPU | [RaptGen on HealthOmics](docs/raptgen/healthomics.md) | `raptgen/healthomics/run.sh` |
 | RaptGen-UI on a private EC2 host | [RaptGen-UI](docs/raptgen/ui.md) | `raptgen/ui/connect.sh` |
+| RaptGen-UI web access with sign-in (optional) | [RaptGen-UI web access](docs/raptgen/ui-web.md) | `npm run deploy`, then `scripts/verify-gate.sh` |
 | Remove everything | [Cleanup](docs/getting-started/90-cleanup.md) | `scripts/cleanup.sh` |
 
 The [shared network guide](docs/getting-started/10-network.md) explains the private VPC that Batch, the RaptGen-UI host, and HealthOmics VPC mode use. The setup scripts create it when needed.
@@ -92,10 +95,17 @@ Read [the architecture guide](docs/architecture.md) and [the storage guide](docs
 │   ├── storage.md       S3, local storage, staging, Mountpoint, and per-run cleanup
 │   └── validation.md    Static, functional, and cross-run validation
 ├── ec2/                 Helper for a baseline run on an existing EC2 instance
-├── healthomics/         Private HealthOmics workflow packaging and infrastructure; vpc/ for VPC mode
+├── healthomics/         Private HealthOmics workflow packaging and infrastructure
+│   └── vpc/             VPC mode: run security group, configuration, interface endpoints, connectivity-test/
 ├── nextflow/            One DSL2 workflow with local, Batch, Mountpoint, and HealthOmics profiles
 ├── pipeline/            Bash and Python implementation of the scientific stages
-├── raptgen/             RaptGen images, Batch jobs, RaptGen-UI host, optional web access, results
+├── raptgen/             RaptGen module
+│   ├── containers/      CPU and GPU images, job wrapper, benchmark script
+│   ├── batch/           Batch job definitions and submit scripts
+│   ├── healthomics/     HealthOmics private workflow (train, encode, D1 trim to RaptGen)
+│   ├── ui/              RaptGen-UI host template, install, SSM port forward, patches
+│   ├── ui-web/          Optional CloudFront + Cognito sign-in in front of the UI
+│   └── results/         Benchmark and UI test results (no IDs)
 ├── scripts/             setup-network, setup-batch, setup-healthomics, setup-all, cleanup
 ├── tests/               Unit, contract, template, script, and documentation tests
 ├── Dockerfile           Pipeline container image with the tools pinned in environment.yml
@@ -173,7 +183,7 @@ Moved to [docs/getting-started/90-cleanup.md](docs/getting-started/90-cleanup.md
 - Mountpoint compatibility depends on actual file operations. Test every tool version and access pattern before relying on it.
 - Nextflow Mountpoint inputs passed as strings weaken cache-change detection.
 - AWS Batch and HealthOmics require AWS resources, quotas, permissions, and container images. GPU compute needs G-family vCPU quota.
-- HealthOmics VPC mode is not yet validated in this repository.
+- HealthOmics VPC mode was validated with the `workflows-omics` interface endpoint only; the other four endpoint services are not tested.
 - RaptGen training is not seeded upstream, so trained models are not bit-for-bit reproducible.
 - The supplied infrastructure is a starting point for review, not a complete production environment.
 

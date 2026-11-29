@@ -153,7 +153,7 @@ empty_bucket() {
 
 if ((delete_data)); then
   for b in ${buckets[@]+"${buckets[@]}"}; do
-    if aws --region "$REGION" s3api head-bucket --bucket "$b" 2>/dev/null; then
+    if aws --region "$REGION" s3api head-bucket --bucket "$b" >/dev/null 2>&1; then
       log "emptying and deleting bucket $b"
       empty_bucket "$b"
       aws --region "$REGION" s3api delete-bucket --bucket "$b"

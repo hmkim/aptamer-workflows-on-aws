@@ -56,6 +56,19 @@ A GPU is fast when it does a few large calculations. Many small calls issued one
 
 This is why this repo lets you choose CPU only, CPU and GPU, or GPU only for the same RaptGen jobs.
 
+## AWS Batch vs AWS HealthOmics
+
+The same images and the same 2-epoch benchmark also ran as a HealthOmics private workflow on 2026-11-29 (us-west-2). Seconds per epoch, lower is faster:
+
+| Device, unique sequences | AWS Batch | AWS HealthOmics |
+|---|---|---|
+| A10G GPU, 3,043 | 17.34 | 17.94 |
+| A10G GPU, 38,513 | 144.4 | 149.6 |
+| CPU, 3,043 | 24.07 | 25.75 |
+| CPU, 38,513 | 216.3 | 178.5 |
+
+Training speed is about the same on both. CPU models differed between the runs, so the CPU rows are not a like-for-like comparison. HealthOmics adds about 3 to 6.5 minutes before the first task starts and 3 to 4 minutes of output export after the last one, so for short runs Batch finishes sooner. Details: [RaptGen on HealthOmics](healthomics.md#compared-with-aws-batch).
+
 ## Limits of this measurement
 
 - 5 epochs, one data set, **one run per table cell**, no repeats. This is not a statistical benchmark.

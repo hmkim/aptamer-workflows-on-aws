@@ -10,7 +10,8 @@
 
 - **RaptGen과 RaptGen-UI.** 컨테이너 이미지, AWS Batch job definition, CPU 대 GPU 벤치마크, 그리고 AWS Systems Manager 포트 포워딩으로만 접속하는 private EC2 호스트의 RaptGen-UI. [docs/raptgen](docs/raptgen/README.ko.md)을 보세요.
 - **GPU는 선택 사항입니다.** Batch 템플릿 하나로 CPU만, CPU + GPU, GPU만 구성할 수 있습니다.
-- **HealthOmics VPC 모드(선택, 아직 검증되지 않음).** 기본값은 그대로 `RESTRICTED` 네트워킹입니다.
+- **HealthOmics VPC 모드(선택, 2026-11-29 검증).** 기본값은 그대로 `RESTRICTED` 네트워킹입니다.
+- **HealthOmics에서 RaptGen 실행** (CPU, GPU), D1 trim에서 RaptGen까지 한 번의 실행 포함.
 - 경로별 **설치 스크립트**와 정리 스크립트가 `scripts/`에 있습니다.
 - **한국어 가이드.** 모든 문서에 `.ko.md` 짝 문서가 있습니다.
 
@@ -26,11 +27,13 @@
 | AWS Batch, GPU만 (RaptGen) | [Batch: GPU만](docs/getting-started/20-batch.ko.md#gpu만) | `scripts/setup-batch.sh --gpu` |
 | Batch 큐에서 Nextflow 실행 | [AWS Batch에서 Nextflow](docs/getting-started/25-nextflow.ko.md) | `nextflow/run_batch.sh` |
 | AWS HealthOmics만 (`RESTRICTED`) | [HealthOmics](docs/getting-started/30-healthomics.ko.md) | `scripts/setup-healthomics.sh` |
-| HealthOmics VPC 모드 (아직 검증되지 않음) | [HealthOmics: VPC 모드](docs/getting-started/30-healthomics.ko.md#선택-vpc-네트워킹-모드-아직-검증되지-않음) | `scripts/setup-healthomics.sh --vpc` |
+| HealthOmics VPC 모드 | [HealthOmics: VPC 모드](docs/getting-started/30-healthomics.ko.md#선택-vpc-네트워킹-모드) | `scripts/setup-healthomics.sh --vpc` |
 | Batch와 HealthOmics를 한 번에 | [한 번에 둘 다](docs/getting-started/40-both.ko.md#한-번에-둘-다) | `scripts/setup-all.sh` |
 | 하나는 지금, 다른 하나는 나중에 | [차례로 하나씩](docs/getting-started/40-both.ko.md#차례로-하나씩) | 두 스크립트, 같은 `--prefix` |
 | Batch에서 RaptGen 학습과 벤치마크 | [Batch에서 RaptGen](docs/raptgen/batch.ko.md) | `raptgen/batch/submit-train.sh` |
+| HealthOmics에서 RaptGen, CPU 또는 GPU | [HealthOmics에서 RaptGen](docs/raptgen/healthomics.ko.md) | `raptgen/healthomics/run.sh` |
 | private EC2 호스트의 RaptGen-UI | [RaptGen-UI](docs/raptgen/ui.ko.md) | `raptgen/ui/connect.sh` |
+| 로그인이 있는 RaptGen-UI 웹 접속 (선택) | [RaptGen-UI 웹 접속](docs/raptgen/ui-web.ko.md) | `npm run deploy` 후 `scripts/verify-gate.sh` |
 | 전부 삭제 | [정리](docs/getting-started/90-cleanup.ko.md) | `scripts/cleanup.sh` |
 
 [공유 네트워크 가이드](docs/getting-started/10-network.ko.md)는 Batch, RaptGen-UI 호스트, HealthOmics VPC 모드가 함께 쓰는 private VPC를 설명합니다. 필요하면 설치 스크립트가 자동으로 만듭니다.
@@ -92,10 +95,17 @@ RaptGen은 별도의 선택 모듈입니다. SELEX 데이터셋에 있는 서열
 │   ├── storage.md       S3, local storage, staging, Mountpoint, and per-run cleanup
 │   └── validation.md    Static, functional, and cross-run validation
 ├── ec2/                 Helper for a baseline run on an existing EC2 instance
-├── healthomics/         Private HealthOmics workflow packaging and infrastructure; vpc/ for VPC mode
+├── healthomics/         Private HealthOmics workflow packaging and infrastructure
+│   └── vpc/             VPC mode: run security group, configuration, interface endpoints, connectivity-test/
 ├── nextflow/            One DSL2 workflow with local, Batch, Mountpoint, and HealthOmics profiles
 ├── pipeline/            Bash and Python implementation of the scientific stages
-├── raptgen/             RaptGen images, Batch jobs, RaptGen-UI host, optional web access, results
+├── raptgen/             RaptGen module
+│   ├── containers/      CPU and GPU images, job wrapper, benchmark script
+│   ├── batch/           Batch job definitions and submit scripts
+│   ├── healthomics/     HealthOmics private workflow (train, encode, D1 trim to RaptGen)
+│   ├── ui/              RaptGen-UI host template, install, SSM port forward, patches
+│   ├── ui-web/          Optional CloudFront + Cognito sign-in in front of the UI
+│   └── results/         Benchmark and UI test results (no IDs)
 ├── scripts/             setup-network, setup-batch, setup-healthomics, setup-all, cleanup
 ├── tests/               Unit, contract, template, script, and documentation tests
 ├── Dockerfile           Pipeline container image with the tools pinned in environment.yml
@@ -173,7 +183,7 @@ RaptGen은 별도의 선택 모듈입니다. SELEX 데이터셋에 있는 서열
 - Mountpoint 호환성은 실제 파일 연산에 따라 달라집니다. 사용하기 전에 도구 버전과 접근 패턴마다 테스트하세요.
 - 문자열로 전달된 Nextflow Mountpoint 입력은 캐시 변경 감지를 약하게 만듭니다.
 - AWS Batch와 HealthOmics에는 AWS 리소스, 할당량, 권한, 컨테이너 이미지가 필요합니다. GPU 컴퓨팅에는 G 계열 vCPU 할당량이 필요합니다.
-- HealthOmics VPC 모드는 이 저장소에서 아직 검증되지 않았습니다.
+- HealthOmics VPC 모드는 `workflows-omics` interface endpoint만 검증했습니다. 나머지 endpoint 서비스 4개는 테스트하지 않았습니다.
 - RaptGen 학습은 업스트림에서 seed를 고정하지 않으므로 학습된 모델이 비트 단위로 재현되지 않습니다.
 - 제공된 인프라는 검토를 위한 출발점이며, 완전한 프로덕션 환경이 아닙니다.
 

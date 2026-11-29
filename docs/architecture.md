@@ -93,11 +93,21 @@ HealthOmics runs the packaged Nextflow definition as a private workflow. A **run
 
 The included helper requests restricted networking. In plain terms, workflow tasks do not receive general public-internet access. Package every executable and dependency in the same-Region private ECR image, and keep workflow inputs in authorized private S3 locations.
 
-An optional VPC networking mode routes run traffic through HealthOmics-managed network interfaces in the shared private subnets. It is **not yet validated in this repository**; see [the HealthOmics guide](getting-started/30-healthomics.md#optional-vpc-networking-mode-not-yet-validated).
+An optional VPC networking mode routes run traffic through HealthOmics-managed network interfaces in the shared private subnets. It was validated on 2026-11-29; see [the HealthOmics guide](getting-started/30-healthomics.md#optional-vpc-networking-mode).
 
 ## Pattern G: RaptGen on AWS Batch, CPU or GPU
 
 RaptGen is a separate model-training workload. Its jobs use their own job definitions (`raptgen/batch/jobs.yaml`) and images, and run on the CPU queue, the GPU queue, or both, from the same Batch stack. GPU compute environments use the ECS GPU-optimized Amazon Linux 2023 image and the same private subnets and security group as CPU. See [RaptGen on Batch](raptgen/batch.md).
+
+## Pattern H: RaptGen on AWS HealthOmics, CPU or GPU
+
+The same RaptGen images run as a HealthOmics private workflow (`raptgen/healthomics/`). HealthOmics stages the input FASTQ, runs training and encode on a CPU instance or on a GPU instance chosen through the Nextflow `accelerator` directive, and exports the outputs to S3. An optional first step trims D1 reads, so trimming and training run in one workflow:
+
+```text
+S3 FASTQ -> [TRIM (optional)] -> TRAIN (real.py) -> ENCODE -> S3 outputs (model, loss CSV, embedding CSV, run.json)
+```
+
+The images live in the HealthOmics stack's private ECR repository, which already allows HealthOmics to pull. Runs use `RESTRICTED` networking. See [RaptGen on HealthOmics](raptgen/healthomics.md).
 
 ## Trust boundaries
 
@@ -116,6 +126,6 @@ Do not use one broad role for every boundary. Do not make buckets public, publis
 
 ## Choosing a pattern
 
-Start with Bash to establish correctness. Use Batch copy-in when migration simplicity matters. Use stage dependencies when stage-level control is required. Use Nextflow when workflow portability, automatic graph management, and resume behavior justify a head process. Use Mountpoint only after access-pattern testing. Use HealthOmics when a managed bioinformatics workflow runtime fits the governance and operating requirements.
+Start with Bash to establish correctness. Use Batch copy-in when migration simplicity matters. Use stage dependencies when stage-level control is required. Use Nextflow when workflow portability, automatic graph management, and resume behavior justify a head process. Use Mountpoint only after access-pattern testing. Use HealthOmics when a managed bioinformatics workflow runtime fits the governance and operating requirements. For RaptGen, Batch (pattern G) and HealthOmics (pattern H) train at about the same speed; Batch starts sooner for short runs.
 
 Storage behavior often decides the architecture before compute does. Continue with [storage.md](storage.md), then define acceptance evidence with [validation.md](validation.md).

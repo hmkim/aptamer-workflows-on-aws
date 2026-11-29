@@ -23,7 +23,7 @@
 | `smoke-test` | 원본 샘플로 하는 네트워크 없는 계약 테스트 |
 | `tool-version` | 버전을 JSON으로 출력 |
 
-`raptgen-job` 옵션 (또는 `RAPTGEN_*` 환경 변수): `--input s3://...|builtin:A_4R|builtin:sample`, `--output s3://bucket/prefix/`, `--epochs`, `--threshold`, `--min-count`, `--device cpu|cuda`, `--run-id`, `--local-out DIR` (S3 대신 로컬로 결과 복사).
+`raptgen-job` 옵션 (또는 `RAPTGEN_*` 환경 변수): `--input s3://...|builtin:A_4R|builtin:sample|<로컬 파일>`, `--output s3://bucket/prefix/`, `--epochs`, `--threshold`, `--min-count`, `--device cpu|cuda`, `--run-id`, `--local-out DIR` (S3 대신 로컬로 결과 복사), `--fwd`/`--rev` (upstream `real.py`/`encode.py`에 넘기는 adapter, primer를 이미 trim한 read는 둘 다 빈 값).
 
 ## 빌드와 테스트
 

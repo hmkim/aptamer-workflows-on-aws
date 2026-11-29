@@ -11,7 +11,7 @@ RaptGen은 SELEX 시퀀싱 데이터에서 새 aptamer 후보 서열을 만들�
 | [CPU vs GPU 벤치마크](benchmark.ko.md) | 측정된 속도 차이, 차이가 작은 이유, 그 의미를 보고 싶을 때 |
 | [사설 EC2에서 RaptGen-UI 실행](ui.ko.md) | public IP 없이 웹 UI를 띄우고 SSM 포트 포워딩으로 접속하고, 테스트 결과와 화면을 보고 싶을 때 |
 | [웹 접속 (선택)](ui-web.ko.md) | CloudFront와 Cognito로 브라우저 접속을 열고 싶을 때 (full과 readonly 역할, 먼저 경고를 읽으세요) |
-| [HealthOmics에서 RaptGen 실행](healthomics.ko.md) | 다음 단계를 위한 자리 |
+| [HealthOmics에서 RaptGen 실행](healthomics.ko.md) | 학습과 encode를 CPU나 GPU의 HealthOmics private workflow로 실행하거나, D1 trim과 학습을 한 번에 실행 |
 
 ## 권장 순서
 

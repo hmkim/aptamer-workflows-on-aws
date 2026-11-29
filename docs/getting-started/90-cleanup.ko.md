@@ -18,7 +18,9 @@ for q in "$PREFIX-batch-queue" "$PREFIX-batch-gpu-queue"; do
       --query 'jobSummaryList[].[jobId,jobName,status]' --output text 2>/dev/null
   done
 done
-aws omics list-runs --region "$AWS_REGION" --status RUNNING --query 'items[].[id,name,status]' --output text
+for s in PENDING STARTING RUNNING; do
+  aws omics list-runs --region "$AWS_REGION" --status "$s" --query 'items[].[id,name,status]' --output text
+done
 ```
 
 아무 줄도 보이지 않아야 합니다. job이나 실행이 남아 있으면 끝날 때까지 기다리거나, ID를 하나씩 확인한 뒤 멈추세요(`aws batch terminate-job`, `aws omics cancel-run`).
@@ -98,6 +100,8 @@ aws omics list-runs --region "$AWS_REGION" --query 'items[].[id,name,status]' --
 aws omics delete-run --region "$AWS_REGION" --id '<RUN_ID>'
 aws logs describe-log-streams --region "$AWS_REGION" --log-group-name /aws/omics/WorkflowLog \
   --log-stream-name-prefix 'run/<RUN_ID>' --query 'logStreams[].logStreamName' --output text
+aws logs describe-log-streams --region "$AWS_REGION" --log-group-name /aws/omics/WorkflowLog \
+  --log-stream-name-prefix 'manifest/run/<RUN_ID>' --query 'logStreams[].logStreamName' --output text
 ```
 
 그다음 로컬 상태 `healthomics/.state/`, `healthomics/dist/`, `batch/runs/`, 내려받은 `inputs/`(모두 Git이 무시)를 지우세요.

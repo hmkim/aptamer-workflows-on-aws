@@ -11,7 +11,7 @@
 - `infrastructure.yaml`은 Block Public Access 4가지 설정을 모두 켠 S3 버킷을 만들고, 버킷 소유권 강제, 버전 관리, TLS 전용 접근, KMS 암호화를 적용합니다.
 - 컨테이너 저장소는 immutable 태그와 이미지 스캔이 있는 private ECR입니다.
 - run role은 설정한 입력 prefix만 읽고, 설정한 출력 prefix에만 쓰고, 암호화 키 하나를 쓰고, 저장소 하나에서만 pull할 수 있습니다.
-- run 명령은 항상 `--workflow-type PRIVATE`을 넘기고 기본값은 `--networking-mode RESTRICTED`입니다. `--networking-mode VPC --configuration-name <name>`은 선택 사항이며 **아직 검증되지 않았습니다**. [`vpc/README.md`](vpc/README.ko.md)를 보세요.
+- run 명령은 항상 `--workflow-type PRIVATE`을 넘기고 기본값은 `--networking-mode RESTRICTED`입니다. `--networking-mode VPC --configuration-name <name>`은 선택 사항입니다(2026-11-29 검증). [`vpc/README.md`](vpc/README.ko.md)를 보세요.
 - Restricted 네트워킹은 워크플로 task가 공용 인터넷에 접근하지 못하게 합니다. 모든 도구와 의존성을 시작 전에 컨테이너 이미지 안에 넣으세요.
 - 런타임 workflow와 run 식별자는 git에서 무시되는 `healthomics/.state/` 디렉터리에만, 소유자만 읽을 수 있는 권한으로 기록됩니다.
 
@@ -115,7 +115,7 @@ LOG_LEVEL='ALL' \
 
 | 옵션 또는 변수 | 기본값 | 뜻 |
 |---|---|---|
-| `--networking-mode` / `NETWORKING_MODE` | `RESTRICTED` | `RESTRICTED` 또는 `VPC` (VPC는 아직 검증되지 않음) |
+| `--networking-mode` / `NETWORKING_MODE` | `RESTRICTED` | `RESTRICTED` 또는 `VPC` (VPC는 2026-11-29 검증) |
 | `--configuration-name` / `CONFIGURATION_NAME` | 없음 | HealthOmics configuration 이름. `VPC`에서 필수 |
 
 ## 스택 output

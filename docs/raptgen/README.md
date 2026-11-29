@@ -11,7 +11,7 @@ RaptGen generates new aptamer candidate sequences from SELEX sequencing data. Ra
 | [CPU vs GPU benchmark](benchmark.md) | see the measured speed difference, why it is small, and what that means |
 | [RaptGen-UI on a private EC2 host](ui.md) | run the web UI with no public IP, reach it through an SSM port forward, see test results and screenshots |
 | [Web access (optional)](ui-web.md) | open the UI in a browser through CloudFront and Cognito, with a full and a read-only role (read the warning first) |
-| [RaptGen on HealthOmics](healthomics.md) | placeholder for the next phase |
+| [RaptGen on HealthOmics](healthomics.md) | run training and encode as a HealthOmics private workflow on CPU or GPU, or trim D1 and train in one run |
 
 ## Suggested order
 

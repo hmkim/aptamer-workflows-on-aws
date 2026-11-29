@@ -15,7 +15,7 @@ Usage: scripts/setup-all.sh [--prefix <name>] [--region <region>] [--cpu] [--gpu
   --mountpoint-version <v>, --mountpoint-sha256 <h>, --gpu-max-vcpus <n>, --gpu-instance-types <l>
                                       passed to setup-batch.sh
   --vpc, --interface-endpoints, --endpoint-services <list>
-                                      passed to setup-healthomics.sh (VPC mode is not yet validated)
+                                      passed to setup-healthomics.sh (VPC mode validated 2026-11-29)
 EOF
 }
 

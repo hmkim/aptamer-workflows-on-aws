@@ -3,7 +3,7 @@ Description: >-
   Shared private two-Availability-Zone network for AWS Batch, an optional
   RaptGen-UI EC2 instance, and optional AWS HealthOmics VPC-mode runs.
 
-# HealthOmics VPC mode (not yet validated) accepts at most one subnet per
+# HealthOmics VPC mode (validated 2026-11-29) accepts at most one subnet per
 # Availability Zone and only private subnets with a NAT route. The two private
 # subnets below therefore sit in two different Availability Zones and route
 # 0.0.0.0/0 to the NAT gateway. HealthOmics operates only in listed AZs per

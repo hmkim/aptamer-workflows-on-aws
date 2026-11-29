@@ -4,12 +4,20 @@
 Runs inside the aptamer-raptgen images (CPU and GPU) as an AWS Batch job.
 
   raptgen-job train --output s3://<bucket>/raptgen/<run-id>/ \
-      [--input s3://bucket/key.fastq | builtin:A_4R | builtin:sample] \
-      [--epochs N] [--threshold N] [--min-count N] [--device cpu|cuda]
+      [--input s3://bucket/key.fastq | builtin:A_4R | builtin:sample | /local/path.fastq] \
+      [--epochs N] [--threshold N] [--min-count N] [--device cpu|cuda] \
+      [--fwd ADAPTER --rev ADAPTER]
 
 Every option can also come from an environment variable (Batch jobs pass
 parameters that way): RAPTGEN_OUTPUT, RAPTGEN_INPUT, RAPTGEN_EPOCHS,
-RAPTGEN_THRESHOLD, RAPTGEN_MIN_COUNT, RAPTGEN_DEVICE, RAPTGEN_RUN_ID.
+RAPTGEN_THRESHOLD, RAPTGEN_MIN_COUNT, RAPTGEN_DEVICE, RAPTGEN_RUN_ID,
+RAPTGEN_FWD, RAPTGEN_REV.
+
+A local file path (for example a file that a workflow engine such as
+Nextflow on AWS HealthOmics staged into the task directory) is read in place.
+--fwd/--rev pass the adapters to upstream real.py and encode.py; give both
+as empty strings for reads whose primers are already trimmed, so upstream
+does not estimate adapters from the random region.
 
 Uploaded to <output>/: model (cnn_phmm_vae.mdl), loss CSV (cnn_phmm_vae.csv),
 encoded sequences (embed_seq.csv), train.log, run.json. `--dry-run` skips S3
@@ -73,7 +81,13 @@ def stage_input(spec, dest_dir):
         return BUILTIN[name], spec
     m = S3_URI.match(spec)
     if not m:
-        sys.exit("--input must be s3://bucket/key, builtin:A_4R or builtin:sample")
+        local = Path(spec)
+        if "://" in spec or not local.is_file():
+            sys.exit("--input must be s3://bucket/key, builtin:A_4R, builtin:sample or an existing local file")
+        suffix = local.suffix.lower()
+        if suffix not in (".fastq", ".fasta", ".fa"):
+            sys.exit("local input must end in .fastq/.fasta/.fa (upstream real.py reads only these)")
+        return local.resolve(), f"file:{local.name}"
     bucket, key = m.groups()
     suffix = Path(key).suffix.lower()
     if suffix not in (".fastq", ".fq", ".fasta", ".fa", ".gz"):
@@ -144,6 +158,13 @@ def cmd_train(args):
     threshold = int(args.threshold or env_default("RAPTGEN_THRESHOLD", "50"))
     min_count = int(args.min_count or env_default("RAPTGEN_MIN_COUNT", "2"))
     device = args.device or env_default("RAPTGEN_DEVICE", "cpu")
+    fwd = args.fwd if args.fwd is not None else env_default("RAPTGEN_FWD")
+    rev = args.rev if args.rev is not None else env_default("RAPTGEN_REV")
+    if (fwd is None) != (rev is None):
+        sys.exit("give both --fwd and --rev, or neither")
+    if fwd is not None and not all(re.fullmatch(r"[ACGTUacgtu]*", a) for a in (fwd, rev)):
+        sys.exit("--fwd/--rev must contain only A, C, G, T or U (empty means none)")
+    adapter_args = [] if fwd is None else ["--fwd", fwd, "--rev", rev]
     if device not in ("cpu", "cuda"):
         sys.exit("--device must be cpu or cuda")
     if not (1 <= epochs <= 5000 and 1 <= threshold <= 5000 and 1 <= min_count <= 1000):
@@ -171,7 +192,7 @@ def cmd_train(args):
     t0 = time.time()
     run_logged([py, str(RG / "scripts" / "real.py"), str(seq_path), "--epochs", str(epochs),
                 "--threshold", str(threshold), "--min-count", str(min_count), flag,
-                "--save-dir", str(work / "train")], train_log, work / "cwd")
+                "--save-dir", str(work / "train")] + adapter_args, train_log, work / "cwd")
     train_seconds = time.time() - t0
     model = work / "train" / "cnn_phmm_vae.mdl"
     loss = work / "train" / "cnn_phmm_vae.csv"
@@ -179,7 +200,7 @@ def cmd_train(args):
         sys.exit("training did not produce cnn_phmm_vae.mdl/.csv")
     t0 = time.time()
     run_logged([py, str(RG / "scripts" / "encode.py"), str(seq_path), str(model), flag,
-                "--save-dir", str(work / "encode")], train_log, work / "cwd")
+                "--save-dir", str(work / "encode")] + adapter_args, train_log, work / "cwd")
     encode_seconds = time.time() - t0
     embed = work / "encode" / "embed_seq.csv"
 
@@ -191,7 +212,8 @@ def cmd_train(args):
         "run_id": run_id,
         "status": "SUCCEEDED",
         "input": {"source": source, "sha256": input_sha},
-        "params": {"epochs": epochs, "threshold": threshold, "min_count": min_count, "device": device},
+        "params": {"epochs": epochs, "threshold": threshold, "min_count": min_count, "device": device,
+                   "adapters": "estimated" if fwd is None else {"fwd": fwd, "rev": rev}},
         "epochs_logged": rows,
         "train_seconds": round(train_seconds, 1),
         "encode_seconds": round(encode_seconds, 1),
@@ -225,6 +247,8 @@ def main(argv=None):
     t.add_argument("--threshold")
     t.add_argument("--min-count")
     t.add_argument("--device", choices=["cpu", "cuda"])
+    t.add_argument("--fwd", help="forward adapter for upstream real.py/encode.py (empty: none)")
+    t.add_argument("--rev", help="reverse adapter for upstream real.py/encode.py (empty: none)")
     t.add_argument("--local-out", help="copy results here instead of S3 (testing)")
     t.set_defaults(func=cmd_train)
     args = ap.parse_args(argv)

@@ -4,7 +4,7 @@
 
 **AWS HealthOmics** is a managed service for bioinformatics workflows. You register a workflow definition (here, the Nextflow workflow in `nextflow/`) as a **private workflow**, then start **runs**; HealthOmics provisions compute and storage for each run and removes it afterwards. A **run role** is the IAM role that HealthOmics uses during a run to read inputs, write outputs, and pull the container image.
 
-This guide deploys one stack, `<prefix>-healthomics` (`healthomics/infrastructure.yaml`): a private encrypted S3 bucket, a private ECR repository, a KMS key, and the run role. It does **not** create a VPC. Runs use the default `RESTRICTED` networking mode. An optional [VPC mode](#optional-vpc-networking-mode-not-yet-validated) section follows at the end.
+This guide deploys one stack, `<prefix>-healthomics` (`healthomics/infrastructure.yaml`): a private encrypted S3 bucket, a private ECR repository, a KMS key, and the run role. It does **not** create a VPC. Runs use the default `RESTRICTED` networking mode. An optional [VPC mode](#optional-vpc-networking-mode) section follows at the end.
 
 Start with [prerequisites](00-prerequisites.md). You need Docker on your workstation to build the workflow image.
 
@@ -119,9 +119,9 @@ aws s3 ls "s3://$BUCKET_NAME/outputs/$RUN_NAME/" --region "$AWS_REGION" --recurs
 
 You should find `<run id>/pubdir/enrich/top_candidates.tsv` below the run's output folder (HealthOmics adds the run ID and `pubdir/`), next to `qc/`, `trimmed/`, `counts/`, `fold/` and `checksums.sha256`. In the validation run its sorted SHA-256 matched the Batch copy-in result for the same D1 data. Compare it with other runs using [the validation guide](../validation.md).
 
-## Optional: VPC networking mode (not yet validated)
+## Optional: VPC networking mode
 
-> **Not yet validated in this repository.** The steps below follow the official AWS documentation, but nobody has run them end to end here. Use `RESTRICTED` mode unless your workflow needs more network access. Results will be added after validation.
+Use `RESTRICTED` mode unless your workflow needs more network access. VPC mode adds a NAT gateway and network interfaces to every run's path, and in validation VPC runs took longer to start (see [Validated on](#validated-on)).
 
 By default (`RESTRICTED`), a run can reach only Amazon S3 and Amazon ECR in the same Region. **VPC mode** sends run traffic through network interfaces that HealthOmics creates in your subnets, so a run can reach resources in your VPC and, through a NAT gateway, the internet. Facts from the AWS documentation ([VPC networking](https://docs.aws.amazon.com/omics/latest/dev/workflows-vpc-networking.html), [internet access](https://docs.aws.amazon.com/omics/latest/dev/workflows-vpc-internet.html), [interface endpoints](https://docs.aws.amazon.com/omics/latest/dev/vpc-interface-endpoints.html)):
 
@@ -129,6 +129,7 @@ By default (`RESTRICTED`), a run can reach only Amazon S3 and Amazon ECR in the 
 - A configuration takes 1 to 16 subnets, **at most one per Availability Zone**, in AZs where HealthOmics operates, and 1 to 5 security groups, all from one VPC. It goes from `CREATING` to `ACTIVE` in up to 15 minutes. Configurations cannot be changed; the default limit is 10 per account per Region.
 - The first configuration creates the service-linked role `AWSServiceRoleForHealthOmics`. Your identity needs `iam:CreateServiceLinkedRole` for `omics.amazonaws.com`.
 - A public subnet does not give a run internet access. Use private subnets with a route to a NAT gateway, as the [shared network](10-network.md) provides.
+- A configuration name is at most 50 characters.
 - An S3 gateway endpoint is optional: in-Region S3 traffic goes through the HealthOmics service network by default.
 - **Interface endpoints** (AWS PrivateLink) are a different feature: they let clients inside your VPC call the HealthOmics APIs privately. VPC-mode runs do not need them. Each endpoint is billed per hour per AZ. Not every HealthOmics API (workflows, storage, analytics) is offered in every Region; check the [endpoints list](https://docs.aws.amazon.com/general/latest/gr/healthomics-quotas.html) before enabling them.
 
@@ -140,7 +141,7 @@ scripts/setup-healthomics.sh --prefix "$PREFIX" --region "$AWS_REGION" --vpc
 
 Options: `--configuration-name <name>` (default `<prefix>-vpc`), `--interface-endpoints` (create PrivateLink endpoints; default `workflows-omics` only), `--endpoint-services <list>` (choose from `workflows-omics,storage-omics,control-storage-omics,analytics-omics,tags-omics`; the script checks Region availability first), `--configuration-by-script` (create the configuration with `healthomics/vpc/omics-vpc-configuration.sh` instead of CloudFormation).
 
-You should see `HealthOmics VPC networking mode is NOT YET VALIDATED in this repository`, the stack `<prefix>-healthomics-vpc` reach `CREATE_COMPLETE`, and the configuration reach `ACTIVE`. The stack adds a run security group with HTTPS (TCP 443) egress only and no ingress. Check the configuration:
+You should see `HealthOmics VPC networking mode: configuration <prefix>-vpc`, the stack `<prefix>-healthomics-vpc` reach `CREATE_COMPLETE` (about 10 minutes, because CloudFormation waits for the configuration), and `configuration <prefix>-vpc: ACTIVE`. The stack adds a run security group with HTTPS (TCP 443) egress only and no ingress, so plain HTTP and other ports stay closed. Check the configuration:
 
 **Hardened use:** the run security group allows TCP 443 to `0.0.0.0/0`. If your runs need only AWS services, restrict its egress in `healthomics/vpc/vpc.yaml` to VPC endpoints or prefix lists.
 
@@ -154,11 +155,17 @@ Start a run in VPC mode with the same variables as step 6:
 healthomics/orchestrate.sh run --networking-mode VPC --configuration-name "$PREFIX-vpc"
 ```
 
+You should see `VPC networking with configuration <prefix>-vpc`, then the same JSON as step 6. Check the run with step 7. The output is the same as a `RESTRICTED` run.
+
+To check what a run can reach, run the [connectivity test](../../healthomics/vpc/README.md#connectivity-test) in both modes. With the default network, a VPC run reaches public HTTPS and S3 in other Regions, and a `RESTRICTED` run reaches neither.
+
 Details: [healthomics/vpc/README.md](../../healthomics/vpc/README.md).
 
 ## Validated on
 
-`RESTRICTED` mode validated on 2026-11-26 in us-west-2 with a new prefix: steps 2 to 7 on D1 passed, and the result matched the Batch copy-in result. Details: [the validation guide](../validation.md#validated-on). VPC mode stays not yet validated.
+`RESTRICTED` mode validated on 2026-11-26 in us-west-2 with a new prefix: steps 2 to 7 on D1 passed, and the result matched the Batch copy-in result. Details: [the validation guide](../validation.md#validated-on).
+
+VPC mode validated on 2026-11-29 in us-west-2 with a new prefix: the VPC steps above, D1 in VPC mode (`COMPLETED`, output identical to a `RESTRICTED` run started at the same time), the connectivity test in both modes, the `workflows-omics` interface endpoint from an EC2 instance in the VPC, `--configuration-by-script`, and cleanup. The VPC run took 9.9 minutes to start and 19.4 minutes to run, against 1.3 and 9.2 minutes for `RESTRICTED`; the first run on a new configuration waited about 10 minutes in `STARTING`, later VPC runs started in 1 to 2 minutes. Details: [healthomics/vpc/README.md](../../healthomics/vpc/README.md#validated-on). The other four interface endpoint services are not yet validated.
 
 ## Next
 
