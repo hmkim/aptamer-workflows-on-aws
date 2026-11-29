@@ -93,7 +93,7 @@ HealthOmics runs the packaged Nextflow definition as a private workflow. A **run
 
 The included helper requests restricted networking. In plain terms, workflow tasks do not receive general public-internet access. Package every executable and dependency in the same-Region private ECR image, and keep workflow inputs in authorized private S3 locations.
 
-An optional VPC networking mode routes run traffic through HealthOmics-managed network interfaces in the shared private subnets. It is **not yet validated in this repository**; see [the HealthOmics guide](getting-started/30-healthomics.md#optional-vpc-networking-mode-not-yet-validated).
+An optional VPC networking mode routes run traffic through HealthOmics-managed network interfaces in the shared private subnets. It was validated on 2026-11-29; see [the HealthOmics guide](getting-started/30-healthomics.md#optional-vpc-networking-mode).
 
 ## Pattern G: RaptGen on AWS Batch, CPU or GPU
 

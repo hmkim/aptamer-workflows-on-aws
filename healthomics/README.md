@@ -11,7 +11,7 @@ Nothing runs automatically. `orchestrate.sh` provides `package`, `register`, `ru
 - `infrastructure.yaml` creates an S3 bucket with all four Block Public Access settings, enforced bucket ownership, versioning, TLS-only access, and KMS encryption.
 - The container repository is private ECR with immutable tags and image scanning.
 - The run role can read only the configured input prefix, write only the configured output prefix, use one encryption key, and pull from one repository.
-- The run command always passes `--workflow-type PRIVATE` and defaults to `--networking-mode RESTRICTED`. `--networking-mode VPC --configuration-name <name>` is optional and **not yet validated**; see [`vpc/README.md`](vpc/README.md).
+- The run command always passes `--workflow-type PRIVATE` and defaults to `--networking-mode RESTRICTED`. `--networking-mode VPC --configuration-name <name>` is optional (validated 2026-11-29); see [`vpc/README.md`](vpc/README.md).
 - Restricted networking prevents workflow tasks from reaching the public internet. Put every tool and dependency in the container image before launch.
 - Runtime workflow and run identifiers are written only to the ignored `healthomics/.state/` directory with owner-only permissions.
 
@@ -115,7 +115,7 @@ The script verifies that the ECR image URI names the selected Region. Replace pr
 
 | Option or variable | Default | Meaning |
 |---|---|---|
-| `--networking-mode` / `NETWORKING_MODE` | `RESTRICTED` | `RESTRICTED` or `VPC` (VPC is not yet validated) |
+| `--networking-mode` / `NETWORKING_MODE` | `RESTRICTED` | `RESTRICTED` or `VPC` (VPC validated 2026-11-29) |
 | `--configuration-name` / `CONFIGURATION_NAME` | none | HealthOmics configuration name; required for `VPC` |
 
 ## Stack outputs

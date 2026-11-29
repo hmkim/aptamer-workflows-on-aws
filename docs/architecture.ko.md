@@ -93,7 +93,7 @@ HealthOmics는 패키징한 Nextflow 정의를 private workflow로 실행합니�
 
 포함된 도우미는 restricted 네트워킹을 요청합니다. 쉽게 말해 워크플로 작업에 일반적인 퍼블릭 인터넷 접근이 주어지지 않습니다. 모든 실행 파일과 의존성을 같은 리전의 private ECR 이미지에 넣고, 워크플로 입력은 허가된 private S3 위치에 두세요.
 
-선택 사항인 VPC 네트워킹 모드는 HealthOmics가 관리하는 네트워크 인터페이스를 공유 private subnet에 두고 실행 트래픽을 보냅니다. **이 저장소에서 아직 검증되지 않았습니다.** [HealthOmics 가이드](getting-started/30-healthomics.ko.md#선택-vpc-네트워킹-모드-아직-검증되지-않음)를 보세요.
+선택 사항인 VPC 네트워킹 모드는 HealthOmics가 관리하는 네트워크 인터페이스를 공유 private subnet에 두고 실행 트래픽을 보냅니다. 2026-11-29에 검증했습니다. [HealthOmics 가이드](getting-started/30-healthomics.ko.md#선택-vpc-네트워킹-모드)를 보세요.
 
 ## 패턴 G: AWS Batch에서 RaptGen, CPU 또는 GPU
 

@@ -1,0 +1,19 @@
+{
+  "mode": {"description": "train (default) or bench.", "optional": true},
+  "device": {"description": "cpu (default) or cuda. cuda requests one GPU of gpu_type.", "optional": true},
+  "gpu_type": {"description": "HealthOmics accelerator type for cuda tasks, default nvidia-tesla-a10g.", "optional": true},
+  "raptgen_container": {"description": "Tagged or digest-pinned private ECR RaptGen image in the workflow Region (CPU image for cpu, GPU image for cuda).", "optional": false},
+  "input": {"description": "Training input: builtin:A_4R (default), builtin:sample, or an S3 .fastq/.fasta/.fa object URI.", "optional": true},
+  "samplesheet": {"description": "S3 URI of a tab-separated samplesheet (round, file with full S3 URIs). Turns on trim before training.", "optional": true},
+  "raptgen_round": {"description": "Round from the samplesheet to trim and train on.", "optional": true},
+  "pipeline_container": {"description": "Private ECR image of the D1 aptamer pipeline, used by the trim step.", "optional": true},
+  "front_primer": {"description": "Front primer for the trim step (A, C, G, T, N).", "optional": true},
+  "back_primer": {"description": "Back primer for the trim step (A, C, G, T, N).", "optional": true},
+  "epochs": {"description": "Maximum training epochs, default 3.", "optional": true},
+  "threshold": {"description": "Early-stopping patience in epochs, default 50.", "optional": true},
+  "min_count": {"description": "Minimum read count of a unique sequence used for training, default 2.", "optional": true},
+  "bench_devices": {"description": "bench mode: comma-separated cpu and/or cuda, one task each, default cpu.", "optional": true},
+  "bench_epochs": {"description": "bench mode: fixed epochs per measurement, default 2.", "optional": true},
+  "bench_min_counts": {"description": "bench mode: space-separated min-count values, default '2 1'.", "optional": true},
+  "outdir": {"description": "HealthOmics export directory; use /mnt/workflow/pubdir.", "optional": true}
+}

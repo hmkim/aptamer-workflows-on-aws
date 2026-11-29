@@ -139,8 +139,8 @@ class DocumentationTest(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertIn(f"]({target})", readme)
 
-    def test_healthomics_vpc_mode_marked_not_validated(self):
-        for name, marker in (("30-healthomics.md", "not yet validated"), ("30-healthomics.ko.md", "아직 검증되지 않")):
+    def test_healthomics_vpc_mode_has_validation_record(self):
+        for name, marker in (("30-healthomics.md", "validated on 2026-11-29"), ("30-healthomics.ko.md", "2026-11-29에")):
             with self.subTest(document=name):
                 text = (ROOT / "docs" / "getting-started" / name).read_text(encoding="utf-8")
                 self.assertIn(marker, text)

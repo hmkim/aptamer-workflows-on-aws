@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Package, register, run, or inspect the private HealthOmics workflow.
 # This script makes no resources public and has no delete operation.
-# Runs default to RESTRICTED networking. VPC networking (--networking-mode VPC)
-# is NOT YET VALIDATED; see vpc/README.md.
+# Runs default to RESTRICTED networking. For VPC networking (--networking-mode VPC)
+# see vpc/README.md.
 set -Eeuo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -47,7 +47,7 @@ run:
   LOG_LEVEL=ALL|ERROR|FATAL|OFF             default: ALL
   NETWORKING_MODE=RESTRICTED|VPC           default: RESTRICTED (or --networking-mode)
   CONFIGURATION_NAME=<name>                required for VPC (or --configuration-name);
-                                           VPC mode is not yet validated
+                                           an ACTIVE HealthOmics configuration, see vpc/README.md
 EOF
 }
 
@@ -126,10 +126,10 @@ start_run() {
       [[ -z "$configuration_name" ]] || die '--configuration-name applies only to --networking-mode VPC'
       ;;
     VPC)
-      [[ "$configuration_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] \
+      [[ "$configuration_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$ ]] \
         || die 'VPC networking needs --configuration-name (or CONFIGURATION_NAME)'
       network_args+=(--configuration-name "$configuration_name")
-      log 'VPC networking mode is not yet validated in this repository'
+      log "VPC networking with configuration $configuration_name; runs can take several minutes longer to start"
       ;;
     *) die 'networking mode must be RESTRICTED or VPC' ;;
   esac

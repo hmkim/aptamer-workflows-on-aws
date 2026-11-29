@@ -1,0 +1,14 @@
+{
+  "container": {
+    "description": "Tagged or digest-pinned private ECR image URI in the workflow Region; must contain python3 (the workflow image does).",
+    "optional": false
+  },
+  "targets": {
+    "description": "Comma-separated URLs to try. Default: public HTTPS, public HTTP, and an Amazon S3 endpoint in another Region.",
+    "optional": true
+  },
+  "outdir": {
+    "description": "HealthOmics export directory; default /mnt/workflow/pubdir.",
+    "optional": true
+  }
+}

@@ -9,7 +9,7 @@ Batch and HealthOmics are independent stacks that share one prefix. You can depl
 | `<prefix>-network` | `setup-network.sh`, or automatically | — |
 | `<prefix>-batch` | `setup-batch.sh` | yes |
 | `<prefix>-healthomics` | `setup-healthomics.sh` | no |
-| `<prefix>-healthomics-vpc` | `setup-healthomics.sh --vpc` (not yet validated) | yes |
+| `<prefix>-healthomics-vpc` | `setup-healthomics.sh --vpc` | yes |
 
 Start with [prerequisites](00-prerequisites.md).
 
@@ -34,7 +34,7 @@ Options passed through:
 | `--build-image` | `setup-batch.sh` | build the CPU pipeline image in CodeBuild |
 | `--gpu-max-vcpus <n>`, `--gpu-instance-types <list>` | `setup-batch.sh` | GPU capacity |
 | `--mountpoint-version <v>`, `--mountpoint-sha256 <h>` | `setup-batch.sh` | Mountpoint package pin |
-| `--vpc`, `--interface-endpoints`, `--endpoint-services <list>` | `setup-healthomics.sh` | HealthOmics VPC mode (not yet validated) |
+| `--vpc`, `--interface-endpoints`, `--endpoint-services <list>` | `setup-healthomics.sh` | HealthOmics VPC mode |
 | `--yes` | `setup-batch.sh` | allow turning off compute that is on (see [Change compute later](20-batch.md#change-compute-later)) |
 
 Example: CPU + GPU Batch with the pipeline image, and HealthOmics in `RESTRICTED` mode:

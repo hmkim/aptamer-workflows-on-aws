@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy or update the HealthOmics stack <prefix>-healthomics (RESTRICTED networking).
 # With --vpc, also deploy <prefix>-healthomics-vpc in the shared network
-# (VPC networking mode: NOT YET VALIDATED). Without --vpc no network is created.
+# (VPC networking mode). Without --vpc no network is created.
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=lib/common.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/lib/common.sh"
@@ -16,9 +16,10 @@ Usage: scripts/setup-healthomics.sh [--vpc] [options]
                               Default: current value, else git-<sha>
   --input-prefix <prefix>     S3 input prefix (template default inputs)
   --output-prefix <prefix>    S3 output prefix (template default outputs)
-  --vpc                       also deploy the VPC-mode stack (not yet validated); creates
-                              the shared network stack when it is missing
-  --configuration-name <name> HealthOmics configuration name, default <prefix>-vpc
+  --vpc                       also deploy the VPC-mode stack; creates the shared network
+                              stack when it is missing
+  --configuration-name <name> HealthOmics configuration name (at most 50 characters),
+                              default <prefix>-vpc
   --interface-endpoints       with --vpc: create HealthOmics PrivateLink interface endpoints
                               (default service: workflows-omics only)
   --endpoint-services <list>  with --interface-endpoints: comma-separated subset of
@@ -64,7 +65,8 @@ IFS=, read -r -a _svcs <<<"$endpoint_services"
 for svc in "${_svcs[@]}"; do
   [[ -n "${endpoint_param[$svc]:-}" ]] || die "unknown endpoint service: $svc"
 done
-[[ "$config_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || die 'invalid --configuration-name'
+[[ "$config_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$ ]] ||
+  die 'invalid --configuration-name (letters, digits, . _ -; at most 50 characters)'
 
 stack=$(healthomics_stack)
 if [[ -z "$image_tag" ]] && stack_exists "$stack"; then
@@ -78,7 +80,7 @@ deploy_stack "$stack" "$REPO_DIR/healthomics/infrastructure.yaml" CAPABILITY_IAM
 print_outputs "$stack"
 
 if ((vpc)); then
-  log 'HealthOmics VPC networking mode is NOT YET VALIDATED in this repository'
+  log "HealthOmics VPC networking mode: configuration $config_name (creating one can take up to 15 minutes)"
   ensure_network
   net=$(network_stack)
   vpc_id=$(require_output "$net" VpcId)
@@ -117,5 +119,5 @@ hint "Outputs:   aws cloudformation describe-stacks --region $REGION --stack-nam
      "Push the workflow image to the RepositoryUri output with tag $image_tag" \
      "Register:  AWS_REGION=$REGION WORKFLOW_NAME=<WORKFLOW_NAME> healthomics/orchestrate.sh register" \
      "Run:       AWS_REGION=$REGION BUCKET_NAME=<BucketName> RUN_ROLE_ARN=<RunRoleArn> ... healthomics/orchestrate.sh run"
-((vpc)) && hint "VPC mode:  add --networking-mode VPC --configuration-name $config_name to the run command (not yet validated)"
+((vpc)) && hint "VPC mode:  add --networking-mode VPC --configuration-name $config_name to the run command"
 hint "Remove:    scripts/cleanup.sh --prefix $PREFIX --region $REGION --stacks healthomics-vpc,healthomics"

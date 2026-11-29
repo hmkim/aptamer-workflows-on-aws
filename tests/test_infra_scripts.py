@@ -271,7 +271,15 @@ class SetupScriptsTest(FakeAwsTestCase):
         self.assertEqual(params["ConfigurationName"], "t6-vpc")
         self.assertEqual(params["CreateInterfaceEndpoints"], "false")
         self.assertEqual(params["VpcCidr"], "10.64.0.0/16")
-        self.assertIn("NOT YET VALIDATED", result.stderr)
+        self.assertIn("configuration t6-vpc", result.stderr)
+
+    def test_healthomics_configuration_name_limit(self):
+        long_name = "c" * 51
+        bad = self.run_script(SCRIPTS / "setup-healthomics.sh", "--prefix", "t10", "--vpc",
+                              "--configuration-name", long_name, check=False)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("at most 50 characters", bad.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_setup_all(self):
         self.run_script(SCRIPTS / "setup-all.sh", "--prefix", "t7", "--gpu")
@@ -376,12 +384,62 @@ class OrchestrateNetworkingTest(FakeAwsTestCase):
         call = self.start_run_call()
         self.assertEqual(call[call.index("--networking-mode") + 1], "VPC")
         self.assertEqual(call[call.index("--configuration-name") + 1], "cfg-1")
-        self.assertIn("not yet validated", result.stderr)
+        self.assertIn("configuration cfg-1", result.stderr)
 
     def test_vpc_mode_requires_configuration(self):
         result = self.orchestrate("--networking-mode", "VPC")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any("start-run" in c for c in self.calls()))
+
+
+class ConnectivityTestScriptTest(FakeAwsTestCase):
+    SCRIPT = ROOT / "healthomics" / "vpc" / "connectivity-test" / "connectivity-test.sh"
+
+    def run_env(self, **extra):
+        env = dict(self.env)
+        env.update(WORKFLOW_ID="1234", BUCKET_NAME="bkt", RUN_NAME="conn-unit",
+                   PIPELINE_IMAGE="123456789012.dkr.ecr.us-west-2.amazonaws.com/repo:tag",
+                   RUN_ROLE_ARN="arn:aws:iam::123456789012:role/run")
+        env.update(extra)
+        return env
+
+    def run_test(self, *argv, **extra):
+        return subprocess.run(["bash", str(self.SCRIPT), "run", *argv], env=self.run_env(**extra),
+                              text=True, capture_output=True)
+
+    def start_run(self):
+        return next(c for c in self.calls() if "start-run" in c)
+
+    def test_vpc_needs_configuration(self):
+        result = self.run_test("--networking-mode", "VPC")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any("start-run" in c for c in self.calls()))
+
+    def test_vpc_run(self):
+        result = self.run_test("--networking-mode", "VPC", "--configuration-name", "cfg-1",
+                               TARGETS="https://example.com/")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        call = self.start_run()
+        self.assertEqual(call[call.index("--networking-mode") + 1], "VPC")
+        self.assertEqual(call[call.index("--configuration-name") + 1], "cfg-1")
+        self.assertEqual(call[call.index("--output-uri") + 1], "s3://bkt/outputs/conn-unit/")
+        params = json.loads(call[call.index("--parameters") + 1])
+        self.assertEqual(params["targets"], "https://example.com/")
+
+    def test_restricted_default(self):
+        result = self.run_test()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        call = self.start_run()
+        self.assertEqual(call[call.index("--networking-mode") + 1], "RESTRICTED")
+        self.assertNotIn("--configuration-name", call)
+        self.assertNotIn("targets", json.loads(call[call.index("--parameters") + 1]))
+
+    def test_workflow_script_block_has_no_backslashes(self):
+        # Groovy unescapes backslashes inside the triple-quoted script block (see nextflow/main.nf).
+        text = (ROOT / "healthomics" / "vpc" / "connectivity-test" / "main.nf").read_text()
+        block = text.split('script:')[1].split('workflow {')[0]
+        self.assertNotIn("\\", block)
+        self.assertIn("timeout=15", block)
 
 
 class SensitiveStringTest(unittest.TestCase):
@@ -395,6 +453,11 @@ class SensitiveStringTest(unittest.TestCase):
         ROOT / "healthomics" / "infrastructure.yaml",
         ROOT / "healthomics" / "vpc" / "vpc.yaml",
         ROOT / "healthomics" / "vpc" / "README.md",
+        ROOT / "healthomics" / "vpc" / "README.ko.md",
+        ROOT / "healthomics" / "vpc" / "connectivity-test" / "main.nf",
+        ROOT / "healthomics" / "vpc" / "connectivity-test" / "parameter-template.json",
+        ROOT / "docs" / "getting-started" / "30-healthomics.md",
+        ROOT / "docs" / "getting-started" / "30-healthomics.ko.md",
         *OWNED_SHELL,
         *(ROOT / "batch" / "lib").glob("*.sh"),
     ]

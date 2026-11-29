@@ -4,7 +4,7 @@
 
 **AWS HealthOmics**는 생물정보학 워크플로를 위한 관리형 서비스입니다. 워크플로 정의(여기서는 `nextflow/`의 Nextflow 워크플로)를 **private workflow**로 등록한 뒤 **run**을 시작하면, HealthOmics가 실행마다 컴퓨팅과 스토리지를 마련하고 끝나면 치웁니다. **run role**은 실행 중에 HealthOmics가 입력을 읽고, 출력을 쓰고, 컨테이너 이미지를 가져올 때 쓰는 IAM 역할입니다.
 
-이 가이드는 스택 하나 `<prefix>-healthomics`(`healthomics/infrastructure.yaml`)를 배포합니다. private 암호화 S3 버킷, private ECR 리포지토리, KMS 키, run role이 만들어집니다. VPC는 **만들지 않습니다**. 실행은 기본 `RESTRICTED` 네트워킹 모드를 씁니다. 끝부분에 선택 사항인 [VPC 모드](#선택-vpc-네트워킹-모드-아직-검증되지-않음) 절이 있습니다.
+이 가이드는 스택 하나 `<prefix>-healthomics`(`healthomics/infrastructure.yaml`)를 배포합니다. private 암호화 S3 버킷, private ECR 리포지토리, KMS 키, run role이 만들어집니다. VPC는 **만들지 않습니다**. 실행은 기본 `RESTRICTED` 네트워킹 모드를 씁니다. 끝부분에 선택 사항인 [VPC 모드](#선택-vpc-네트워킹-모드) 절이 있습니다.
 
 [사전 준비](00-prerequisites.ko.md)부터 시작하세요. 워크플로 이미지를 빌드하려면 워크스테이션에 Docker가 필요합니다.
 
@@ -119,9 +119,9 @@ aws s3 ls "s3://$BUCKET_NAME/outputs/$RUN_NAME/" --region "$AWS_REGION" --recurs
 
 실행 출력 폴더 아래에서 `<run id>/pubdir/enrich/top_candidates.tsv`를 찾을 수 있어야 합니다 (HealthOmics가 실행 ID와 `pubdir/`를 붙입니다). 옆에 `qc/`, `trimmed/`, `counts/`, `fold/`, `checksums.sha256`도 있습니다. 검증 실행에서는 정렬한 SHA-256이 같은 D1 데이터의 Batch copy-in 결과와 같았습니다. 다른 실행과 비교할 때는 [검증 가이드](../validation.ko.md)를 쓰세요.
 
-## 선택: VPC 네트워킹 모드 (아직 검증되지 않음)
+## 선택: VPC 네트워킹 모드
 
-> **이 저장소에서 아직 검증되지 않았습니다.** 아래 단계는 AWS 공식 문서를 따르지만, 여기서 처음부터 끝까지 실행해 본 적은 없습니다. 워크플로에 더 넓은 네트워크 접근이 꼭 필요하지 않다면 `RESTRICTED` 모드를 쓰세요. 검증한 뒤 결과를 추가할 예정입니다.
+워크플로에 더 넓은 네트워크 접근이 꼭 필요하지 않다면 `RESTRICTED` 모드를 쓰세요. VPC 모드는 실행 경로에 NAT gateway와 네트워크 인터페이스가 더해지고, 검증에서 VPC 실행은 시작이 더 늦었습니다([검증 기록](#검증-기록) 참고).
 
 기본값(`RESTRICTED`)에서 실행은 같은 리전의 Amazon S3와 Amazon ECR에만 접근할 수 있습니다. **VPC 모드**는 HealthOmics가 내 서브넷에 만드는 네트워크 인터페이스로 실행 트래픽을 보내므로, 실행이 VPC 안의 리소스에, 그리고 NAT gateway를 거쳐 인터넷에 접근할 수 있습니다. AWS 문서의 사실([VPC 네트워킹](https://docs.aws.amazon.com/omics/latest/dev/workflows-vpc-networking.html), [인터넷 접근](https://docs.aws.amazon.com/omics/latest/dev/workflows-vpc-internet.html), [interface endpoint](https://docs.aws.amazon.com/omics/latest/dev/vpc-interface-endpoints.html)):
 
@@ -129,6 +129,7 @@ aws s3 ls "s3://$BUCKET_NAME/outputs/$RUN_NAME/" --region "$AWS_REGION" --recurs
 - configuration에는 HealthOmics가 운영되는 AZ의 서브넷 1~16개(**AZ당 최대 하나**)와 security group 1~5개가 들어가며, 모두 같은 VPC에 있어야 합니다. `CREATING`에서 `ACTIVE`가 되기까지 최대 15분이 걸립니다. configuration은 바꿀 수 없고, 기본 한도는 계정과 리전당 10개입니다.
 - 첫 configuration을 만들 때 service-linked role `AWSServiceRoleForHealthOmics`가 생성됩니다. 내 자격 증명에 `omics.amazonaws.com`에 대한 `iam:CreateServiceLinkedRole`이 필요합니다.
 - 퍼블릭 서브넷에 두어도 실행이 인터넷에 접근하지 못합니다. [공유 네트워크](10-network.ko.md)처럼 NAT gateway 경로가 있는 private subnet을 쓰세요.
+- configuration 이름은 최대 50자입니다.
 - S3 gateway endpoint는 선택 사항입니다. 같은 리전 S3 트래픽은 기본적으로 HealthOmics 서비스 네트워크를 거칩니다.
 - **interface endpoint**(AWS PrivateLink)는 다른 기능입니다. VPC 안의 클라이언트가 HealthOmics API를 private하게 호출하게 해 줍니다. VPC 모드 실행에는 필요 없습니다. endpoint마다 AZ별 시간당 요금이 나옵니다. HealthOmics API(workflows, storage, analytics)가 모든 리전에 다 있지는 않으니, 켜기 전에 [엔드포인트 목록](https://docs.aws.amazon.com/general/latest/gr/healthomics-quotas.html)을 확인하세요.
 
@@ -140,7 +141,7 @@ scripts/setup-healthomics.sh --prefix "$PREFIX" --region "$AWS_REGION" --vpc
 
 옵션: `--configuration-name <name>`(기본 `<prefix>-vpc`), `--interface-endpoints`(PrivateLink endpoint 생성, 기본은 `workflows-omics`만), `--endpoint-services <list>`(`workflows-omics,storage-omics,control-storage-omics,analytics-omics,tags-omics` 중 선택, 스크립트가 먼저 리전 지원 여부를 확인), `--configuration-by-script`(CloudFormation 대신 `healthomics/vpc/omics-vpc-configuration.sh`로 configuration 생성).
 
-`HealthOmics VPC networking mode is NOT YET VALIDATED in this repository`가 보이고, `<prefix>-healthomics-vpc` 스택이 `CREATE_COMPLETE`가 되고, configuration이 `ACTIVE`가 되어야 합니다. 이 스택은 HTTPS(TCP 443) egress만 있고 ingress는 없는 run security group을 추가합니다. configuration을 확인합니다.
+`HealthOmics VPC networking mode: configuration <prefix>-vpc`가 보이고, `<prefix>-healthomics-vpc` 스택이 `CREATE_COMPLETE`가 되고(CloudFormation이 configuration을 기다리므로 약 10분), `configuration <prefix>-vpc: ACTIVE`가 보여야 합니다. 이 스택은 HTTPS(TCP 443) egress만 있고 ingress는 없는 run security group을 추가하므로, 일반 HTTP와 다른 포트는 막혀 있습니다. configuration을 확인합니다.
 
 **보안 강화:** run 보안 그룹은 TCP 443을 `0.0.0.0/0`으로 허용합니다. 실행이 AWS 서비스만 쓴다면 `healthomics/vpc/vpc.yaml`에서 egress를 VPC endpoint나 prefix list로 제한하세요.
 
@@ -154,11 +155,17 @@ healthomics/vpc/omics-vpc-configuration.sh status --region "$AWS_REGION" --name 
 healthomics/orchestrate.sh run --networking-mode VPC --configuration-name "$PREFIX-vpc"
 ```
 
+`VPC networking with configuration <prefix>-vpc`가 보이고, 이어서 6단계와 같은 JSON이 나와야 합니다. 실행 확인은 7단계와 같습니다. 출력은 `RESTRICTED` 실행과 같습니다.
+
+실행이 어디에 접근할 수 있는지 보려면 [연결 테스트](../../healthomics/vpc/README.ko.md#연결-테스트)를 두 모드로 실행하세요. 기본 네트워크에서 VPC 실행은 공개 HTTPS와 다른 Region의 S3에 접근하고, `RESTRICTED` 실행은 둘 다 접근하지 못합니다.
+
 자세한 내용: [healthomics/vpc/README.ko.md](../../healthomics/vpc/README.ko.md).
 
 ## 검증 기록
 
-`RESTRICTED` 모드는 2026-11-26에 us-west-2에서 새 prefix로 검증했습니다. D1으로 2~7단계 통과, 결과가 Batch copy-in 결과와 같았습니다. 자세한 내용은 [검증 가이드](../validation.ko.md#검증-기록)에 있습니다. VPC 모드는 아직 검증되지 않았습니다.
+`RESTRICTED` 모드는 2026-11-26에 us-west-2에서 새 prefix로 검증했습니다. D1으로 2~7단계 통과, 결과가 Batch copy-in 결과와 같았습니다. 자세한 내용은 [검증 가이드](../validation.ko.md#검증-기록)에 있습니다.
+
+VPC 모드는 2026-11-29에 us-west-2에서 새 prefix로 검증했습니다. 위의 VPC 단계, D1 VPC 모드 실행(`COMPLETED`, 동시에 시작한 `RESTRICTED` 실행과 출력이 같음), 두 모드의 연결 테스트, VPC 안 EC2 인스턴스에서 `workflows-omics` interface endpoint 호출, `--configuration-by-script`, 정리를 확인했습니다. VPC 실행은 시작까지 9.9분, 실행 19.4분이 걸렸고 `RESTRICTED`는 1.3분과 9.2분이었습니다. 새 configuration의 첫 실행은 `STARTING`에서 약 10분 기다렸고, 그 뒤의 VPC 실행은 1~2분 만에 시작했습니다. 자세한 내용: [healthomics/vpc/README.ko.md](../../healthomics/vpc/README.ko.md#검증-기록). 나머지 interface endpoint 서비스 네 개는 아직 검증되지 않았습니다.
 
 ## 다음 단계
 

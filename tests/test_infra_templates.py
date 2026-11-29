@@ -168,9 +168,11 @@ class HealthOmicsVpcTemplateTest(unittest.TestCase):
         self.doc = load(HEALTHOMICS_VPC)
         self.resources = self.doc["Resources"]
 
-    def test_marked_not_yet_validated(self):
-        self.assertIn("NOT YET VALIDATED", self.doc["Description"])
-        self.assertEqual(self.doc["Outputs"]["ValidationStatus"]["Value"], "not yet validated")
+    def test_configuration_name_limit(self):
+        # HealthOmics configuration names are at most 50 characters.
+        pattern = self.doc["Parameters"]["ConfigurationName"]["AllowedPattern"]
+        self.assertIn("{0,49}", pattern)
+        self.assertNotIn("ValidationStatus", self.doc["Outputs"])
 
     def test_run_security_group_https_egress_only(self):
         props = self.resources["RunSecurityGroup"]["Properties"]

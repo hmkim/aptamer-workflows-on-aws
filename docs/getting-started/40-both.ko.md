@@ -9,7 +9,7 @@ Batch와 HealthOmics는 prefix 하나를 공유하는 서로 독립된 스택입
 | `<prefix>-network` | `setup-network.sh` 또는 자동 | — |
 | `<prefix>-batch` | `setup-batch.sh` | 예 |
 | `<prefix>-healthomics` | `setup-healthomics.sh` | 아니요 |
-| `<prefix>-healthomics-vpc` | `setup-healthomics.sh --vpc` (아직 검증되지 않음) | 예 |
+| `<prefix>-healthomics-vpc` | `setup-healthomics.sh --vpc` | 예 |
 
 [사전 준비](00-prerequisites.ko.md)부터 시작하세요.
 
@@ -34,7 +34,7 @@ scripts/setup-all.sh --prefix "$PREFIX" --region "$AWS_REGION"
 | `--build-image` | `setup-batch.sh` | CodeBuild로 CPU 파이프라인 이미지 빌드 |
 | `--gpu-max-vcpus <n>`, `--gpu-instance-types <list>` | `setup-batch.sh` | GPU 용량 |
 | `--mountpoint-version <v>`, `--mountpoint-sha256 <h>` | `setup-batch.sh` | Mountpoint 패키지 고정 |
-| `--vpc`, `--interface-endpoints`, `--endpoint-services <list>` | `setup-healthomics.sh` | HealthOmics VPC 모드 (아직 검증되지 않음) |
+| `--vpc`, `--interface-endpoints`, `--endpoint-services <list>` | `setup-healthomics.sh` | HealthOmics VPC 모드 |
 | `--yes` | `setup-batch.sh` | 켜져 있는 compute를 끄는 것을 허용 ([나중에 컴퓨팅 바꾸기](20-batch.ko.md#나중에-컴퓨팅-바꾸기) 참고) |
 
 예: 파이프라인 이미지를 포함한 CPU + GPU Batch, 그리고 `RESTRICTED` 모드 HealthOmics:

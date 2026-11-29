@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# NOT YET VALIDATED. Create, inspect, or delete an AWS HealthOmics run
-# configuration for VPC networking mode with the AWS CLI.
+# Create, inspect, or delete an AWS HealthOmics run configuration for VPC
+# networking mode with the AWS CLI.
 #
 # vpc.yaml creates the same configuration through CloudFormation
 # (AWS::Omics::Configuration). Use this script only when you deploy vpc.yaml
@@ -16,7 +16,7 @@ Usage: omics-vpc-configuration.sh create|status|wait|delete [options]
 
 Options:
   --region <region>               default: $AWS_REGION
-  --name <configuration-name>     required
+  --name <configuration-name>     required, at most 50 characters
   --from-stack <stack-name>       read RunSecurityGroupId and SubnetIds from a vpc.yaml stack
   --security-group-ids <sg,...>   1-5 security groups (instead of --from-stack)
   --subnet-ids <subnet,...>       1-16 private subnets, at most one per AZ (instead of --from-stack)
@@ -43,7 +43,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "$region" ]] || die 'set --region or AWS_REGION'
-[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || die 'set --name to a valid configuration name'
+[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$ ]] || die 'set --name to a valid configuration name (at most 50 characters)'
 [[ "$timeout" =~ ^[0-9]+$ ]] || die '--timeout-seconds must be an integer'
 command -v aws >/dev/null 2>&1 || die 'missing command: aws'
 
@@ -100,7 +100,7 @@ case "$action" in
       run_config=$(printf '{"vpcConfig":{"securityGroupIds":%s,"subnetIds":%s}}' \
         "$(json_list "$sg_ids" sg)" "$(json_list "$subnet_ids" subnet)")
       aws_cli omics create-configuration --name "$name" \
-        --description 'VPC-mode run configuration for aptamer workflows (not yet validated)' \
+        --description 'VPC-mode run configuration for aptamer workflows' \
         --run-configurations "$run_config" --query '{name:name,status:status}' --output json
     fi
     wait_for ACTIVE

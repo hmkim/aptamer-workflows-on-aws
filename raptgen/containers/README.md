@@ -26,9 +26,10 @@ Both images run as UID 10001, expose no port, and have no daemon.
 | `smoke-test` | network-free contract test on the upstream sample |
 | `tool-version` | versions as JSON |
 
-`raptgen-job` options (or `RAPTGEN_*` env vars): `--input s3://...|builtin:A_4R|builtin:sample`,
+`raptgen-job` options (or `RAPTGEN_*` env vars): `--input s3://...|builtin:A_4R|builtin:sample|<local file>`,
 `--output s3://bucket/prefix/`, `--epochs`, `--threshold`, `--min-count`, `--device cpu|cuda`,
-`--run-id`, `--local-out DIR` (copy results locally instead of S3).
+`--run-id`, `--local-out DIR` (copy results locally instead of S3), `--fwd`/`--rev` (adapters for upstream
+`real.py`/`encode.py`; give both empty for reads whose primers are already trimmed).
 
 ## Build and test
 
